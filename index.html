@@ -110,8 +110,8 @@ footer { text-align: center; color: #cfe0d6; font-size: 14px; padding: 6px 0 18p
   <header>
     <h1>Secret Santa 2026</h1>
     <p class="es-title">Amigo Secreto 2026</p>
-    <p class="tagline">Fill this out, tap the gold button to save it as an image, then send it to the family chat.
-      <small>Llénalo, guárdalo como imagen y mándalo al chat de la familia.</small></p>
+    <p class="tagline">Fill this out, tap the gold button to save it as a photo, then send it to the family chat.
+      <small>Llénalo, guárdalo como foto y mándalo al chat de la familia.</small></p>
     <svg class="lights" viewBox="0 0 400 38" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <path d="M0 6 Q25 30 50 6 T100 6 T150 6 T200 6 T250 6 T300 6 T350 6 T400 6" fill="none" stroke="#2f8a5f" stroke-width="3"/>
       <g>
@@ -143,7 +143,7 @@ footer { text-align: center; color: #cfe0d6; font-size: 14px; padding: 6px 0 18p
 
 <div class="bar">
   <div class="bar-inner">
-    <button type="button" class="send" id="save">Save as image<small>Then send the picture to the group chat / Luego mándala al chat</small></button>
+    <button type="button" class="send" id="save">Save as photo<small>Saves a picture to your phone / Guarda una imagen en tu teléfono</small></button>
     <button type="button" class="send alt" id="copy">Copy as text instead / Copiar como texto</button>
   </div>
 </div>
@@ -400,8 +400,17 @@ $("save").addEventListener("click", async () => {
   const url = URL.createObjectURL(blob);
   const pic = $("pic"); pic.src = url; pic.hidden = false;
   const slug = (values.name || "me").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  try { const a = document.createElement("a"); a.href = url; a.download = "secret-santa-" + slug + ".png"; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
-  setStatus("Your image is ready below. Press and hold it, tap Save to Photos, then send it in the group chat. / Mantén presionada la imagen, toca Guardar en Fotos y mándala al chat.", false);
+  const file = new File([blob], "secret-santa-" + slug + ".png", { type: "image/png" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      setStatus("Tap Save Image in the menu to put it in your Photos. / Toca Guardar imagen para ponerla en Fotos.", false);
+      await navigator.share({ files: [file], title: "Secret Santa 2026" });
+      setStatus("Done! Open Photos and send it to the group chat. / ¡Listo! Abre Fotos y mándala al chat.", false); return;
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") { setStatus("Cancelled. Tap the gold button to try again. / Cancelado.", false); return; }
+  }
+  setStatus("Your image is ready below. Press and hold it, tap Save to Photos, then open Photos and send it to the group chat. / Mantén presionada la imagen, toca Guardar en Fotos y mándala al chat.", false);
   pic.scrollIntoView({ behavior: "smooth", block: "center" });
 });
 
