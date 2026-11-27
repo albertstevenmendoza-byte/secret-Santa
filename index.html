@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Secret Santa Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one scrolling column of cards on a pine background, copy button pinned to the bottom for thumbs. */
+:root {
+  --pine: #123d2e;
+  --pine-deep: #0c2a20;
+  --berry: #b3262e;
+  --gold: #f2c14e;
+  --paper: #fffaf0;
+  --ink: #2b2320;
+  --muted: #6f625a;
+  --line: #e2d5b8;
+  --display: "Mountains of Christmas", "Georgia", serif;
+  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--body);
+  color: var(--ink);
+  background-color: var(--pine);
+  background-image:
+    radial-gradient(rgba(255,255,255,.16) 1.5px, transparent 2px),
+    radial-gradient(rgba(255,255,255,.09) 1px, transparent 2px);
+  background-size: 90px 90px, 47px 47px;
+  background-position: 0 0, 20px 30px;
+  padding: 0 0 calc(110px + env(safe-area-inset-bottom));
+}
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+
+header { text-align: center; padding: calc(28px + env(safe-area-inset-top)) 0 8px; color: #fff; }
+h1 { font-family: var(--display); font-size: 46px; line-height: 1; margin: 0; text-wrap: balance; }
+.es-title { font-family: var(--display); color: var(--gold); font-size: 26px; margin: 4px 0 0; }
+.tagline { margin: 14px auto 0; font-size: 16px; line-height: 1.45; max-width: 420px; }
+.tagline small { display: block; margin-top: 4px; font-size: 14px; color: #d8e7df; font-style: italic; }
+.lights { display: block; width: 100%; height: 38px; margin-top: 10px; }
+
+.host { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--gold); color: var(--ink); font-weight: 800; font-size: 15px; text-align: center; }
+.host[hidden] { display: none; }
+
+.card { background: var(--paper); border-radius: 16px; overflow: hidden; margin: 18px 0; box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+.card::before { content: ""; display: block; height: 9px; background: repeating-linear-gradient(135deg, var(--berry) 0 10px, #fff 10px 20px); }
+.card-body { padding: 16px 16px 8px; }
+h2 { font-family: var(--display); font-size: 28px; line-height: 1.1; margin: 0 0 14px; color: var(--pine); text-wrap: balance; }
+h2 span { display: block; font-size: 19px; color: var(--berry); }
+
+.field { margin: 0 0 16px; }
+.field label, .field .lbl { display: block; font-weight: 800; font-size: 15px; line-height: 1.25; }
+.field .es { display: block; font-weight: 400; font-style: italic; font-size: 13px; color: var(--muted); margin-top: 1px; }
+.field .ctl { margin-top: 7px; }
+input[type="text"], textarea {
+  width: 100%; font: inherit; font-size: 16px; /* 16px stops iOS from zooming in on focus */
+  padding: 12px 14px; min-height: 48px; color: var(--ink);
+  background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
+  -webkit-appearance: none; appearance: none;
+}
+textarea { resize: vertical; line-height: 1.4; }
+input::placeholder, textarea::placeholder { color: #a39686; }
+input:focus-visible, textarea:focus-visible { outline: none; border-color: var(--berry); box-shadow: 0 0 0 3px rgba(179,38,46,.22); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 12px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: inherit; font-weight: 700; font-size: 15px; color: var(--ink);
+  min-height: 44px; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  background: #fff; border: 1.5px solid var(--line);
+  -webkit-tap-highlight-color: transparent;
+}
+.chip[aria-pressed="true"] { background: var(--berry); border-color: var(--berry); color: #fff; }
+.chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.err { color: var(--berry); font-weight: 800; font-size: 14px; margin: 6px 0 0; }
+.err[hidden] { display: none; }
+
+.rules { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 10px; }
+.rules li { font-weight: 800; font-size: 15px; line-height: 1.3; }
+.rules li small { display: block; font-weight: 400; font-style: italic; font-size: 13px; color: var(--muted); }
+
+.preview { width: 100%; min-height: 220px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; line-height: 1.45; background: #fff; }
+.status { min-height: 22px; margin: 0 0 12px; font-weight: 800; font-size: 15px; color: var(--pine); }
+.status.bad { color: var(--berry); }
+.link-btn { font: inherit; font-weight: 800; font-size: 14px; color: var(--berry); background: none; border: 0; padding: 10px 0; text-decoration: underline; cursor: pointer; }
+
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--pine-deep); border-top: 3px solid var(--gold); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.bar-inner { max-width: 560px; margin: 0 auto; }
+.send { display: block; width: 100%; font: inherit; font-weight: 800; font-size: 19px; min-height: 56px; border: 0; border-radius: 14px; background: var(--gold); color: var(--ink); cursor: pointer; }
+.send.alt { margin-top: 8px; min-height: 46px; font-size: 16px; background: transparent; color: var(--gold); border: 2px solid var(--gold); }
+.send.alt small { display: none; }
+.pic { display: block; width: 100%; height: auto; border-radius: 10px; border: 1.5px solid var(--line); margin: 0 0 12px; }
+.pic[hidden] { display: none; }
+.send:active { transform: scale(.985); }
+.send:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.send small { display: block; font-weight: 600; font-size: 12px; color: #4a3d2c; }
+footer { text-align: center; color: #cfe0d6; font-size: 14px; padding: 6px 0 18px; }
+@media (prefers-reduced-motion: reduce) { .send:active { transform: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Secret Santa 2026</h1>
+    <p class="es-title">Amigo Secreto 2026</p>
+    <p class="tagline">Fill this out, tap the gold button to save it as an image, then send it to the family chat.
+      <small>Llénalo, guárdalo como imagen y mándalo al chat de la familia.</small></p>
+    <svg class="lights" viewBox="0 0 400 38" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path d="M0 6 Q25 30 50 6 T100 6 T150 6 T200 6 T250 6 T300 6 T350 6 T400 6" fill="none" stroke="#2f8a5f" stroke-width="3"/>
+      <g>
+        <circle cx="25" cy="24" r="6" fill="#b3262e"/><circle cx="75" cy="24" r="6" fill="#f2c14e"/>
+        <circle cx="125" cy="24" r="6" fill="#4a86d4"/><circle cx="175" cy="24" r="6" fill="#b3262e"/>
+        <circle cx="225" cy="24" r="6" fill="#f2c14e"/><circle cx="275" cy="24" r="6" fill="#4a86d4"/>
+        <circle cx="325" cy="24" r="6" fill="#b3262e"/><circle cx="375" cy="24" r="6" fill="#f2c14e"/>
+      </g>
+    </svg>
+    <p class="host" id="host" hidden></p>
+  </header>
+
+  <main id="form"></main>
+
+  <section class="card" aria-labelledby="ready-h">
+    <div class="card-body">
+      <h2 id="ready-h">Ready to send<span>Listo para enviar</span></h2>
+      <img class="pic" id="pic" alt="Your finished Secret Santa form as a picture" hidden>
+      <p class="status" id="status" role="status" aria-live="polite">Tap the gold button to turn your form into a picture. The text below is the copy-and-paste version.</p>
+      <div class="field">
+        <label for="preview">Your message <span class="es">Tu mensaje</span></label>
+        <div class="ctl"><textarea id="preview" class="preview" readonly></textarea></div>
+      </div>
+      <button type="button" class="link-btn" id="reset">Start over</button>
+    </div>
+  </section>
+  <footer>Loose lips sink sleighs! / ¡Boca cerrada, que Santa escucha!</footer>
+</div>
+
+<div class="bar">
+  <div class="bar-inner">
+    <button type="button" class="send" id="save">Save as image<small>Then send the picture to the group chat / Luego mándala al chat</small></button>
+    <button type="button" class="send alt" id="copy">Copy as text instead / Copiar como texto</button>
+  </div>
+</div>
+
+<script>
+// Host details: fill these in and the banner at the top shows them. Leave empty to hide.
+const HOST = { price: "", deadline: "", exchange: "" };
+
+const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
+const SECTIONS = [
+  { id: "you", en: "About you", es: "Sobre ti", fields: [
+    { id: "name", t: "text", en: "Your name", es: "Tu nombre", ph: "Who are you?", ac: "name", req: true, title: true }
+  ]},
+  { id: "sizes", en: "My sizes", es: "Mis tallas", fields: [
+    { id: "shirt", t: "chips", en: "Shirt / top", es: "Camisa / blusa", opts: SIZES },
+    { id: "jacket", t: "chips", en: "Sweater / jacket", es: "Suéter / chamarra", opts: SIZES },
+    { id: "pants", t: "text", grid: 1, en: "Pants", es: "Pantalones", ph: "e.g. 32x30" },
+    { id: "shoes", t: "text", grid: 1, en: "Shoes", es: "Zapatos", ph: "e.g. 9.5" },
+    { id: "socks", t: "text", grid: 1, en: "Socks", es: "Calcetines", ph: "e.g. M" },
+    { id: "pjs", t: "text", grid: 1, en: "Pajamas", es: "Pijamas", ph: "e.g. L" },
+    { id: "hat", t: "text", grid: 1, en: "Hat / beanie", es: "Gorro", ph: "e.g. one size" },
+    { id: "gloves", t: "text", grid: 1, en: "Gloves", es: "Guantes", ph: "e.g. S" },
+    { id: "sizenotes", t: "area", en: "Size notes (be honest, Santa checks)", es: "Notas de talla (sé honesto, Santa checa)", ph: "Loose fit? Kids' sizes? Between sizes?", rows: 2 }
+  ]},
+  { id: "like", en: "Stuff I like", es: "Cosas que me gustan", fields: [
+    { id: "colors", t: "text", en: "Favorite colors", es: "Colores favoritos", ph: "Red, forest green..." },
+    { id: "stores", t: "text", en: "Favorite stores & brands", es: "Tiendas y marcas favoritas", ph: "Target, Nike, Trader Joe's..." },
+    { id: "snacks", t: "text", en: "Snacks & sweets", es: "Botanas y dulces", ph: "Chamoy anything" },
+    { id: "drinks", t: "text", en: "Drinks (coffee, tea, cocoa)", es: "Bebidas (café, té, chocolate)", ph: "Oat milk latte" },
+    { id: "hobbies", t: "text", en: "Hobbies", es: "Pasatiempos", ph: "Gardening, gaming, hiking..." },
+    { id: "teams", t: "text", en: "Sports teams", es: "Equipos deportivos", ph: "Dodgers? Lakers? Chivas?" },
+    { id: "scents", t: "text", en: "Scents (candles, lotion)", es: "Aromas (velas, crema)", ph: "Vanilla, pine, fresh linen" },
+    { id: "media", t: "text", en: "Music, shows, books", es: "Música, series, libros", ph: "What are you into lately?" }
+  ]},
+  { id: "gifts", en: "Gift ideas", es: "Ideas de regalos", fields: [
+    { id: "wish", t: "area", en: "My wish list (dream big, mind the price limit)", es: "Mi lista de deseos (sueña en grande, respeta el límite)", ph: "3 ideas or more", rows: 5 },
+    { id: "cards", t: "text", en: "Gift cards I'd love", es: "Tarjetas de regalo que me gustarían", ph: "Starbucks, Amazon..." },
+    { id: "dont", t: "text", en: "Please don't get me (no more socks!)", es: "Por favor no me regales (¡calcetines no!)", ph: "Another candle..." },
+    { id: "allergy", t: "text", en: "Allergies (if you're gifting food)", es: "Alergias (si regalas comida)", ph: "Nuts, gluten..." },
+    { id: "bribe1", t: "text", en: "Bribes accepted?", es: "¿Se aceptan sobornos?", ph: "I'll take cash, hugs, or tamales" }
+  ]},
+  { id: "fun", en: "Santa's fun zone", es: "Zona divertida de Santa", fields: [
+    { id: "behavior", t: "chips", en: "My behavior this year", es: "Mi comportamiento este año",
+      opts: ["Angel / Ángel", "Nice / Buena onda", "Questionable / Dudoso", "Naughty / Travieso", "Coal / Carbón"] },
+    { id: "defense", t: "text", en: "Evidence in my defense", es: "Pruebas en mi defensa", ph: "I only ate ONE cookie" },
+    { id: "worst", t: "text", en: "Worst gift I ever got", es: "El peor regalo que me han dado", ph: "The fruitcake incident" },
+    { id: "song", t: "text", en: "Christmas song I can't hear again", es: "La canción navideña que ya no aguanto", ph: "You know the one" },
+    { id: "cookies", t: "text", en: "Cookies I'd leave out for Santa", es: "Galletas que le dejaría a Santa", ph: "Chocolate chip, obviously" },
+    { id: "reindeer", t: "text", en: "If I were a reindeer, my name would be", es: "Si fuera reno, me llamaría", ph: "Sir Naps-a-Lot" },
+    { id: "bribe2", t: "text", en: "My bribe for a better gift", es: "Mi soborno para un mejor regalo", ph: "I'll do the dishes" },
+    { id: "nap", t: "text", en: "Who naps first after dinner?", es: "¿Quién se duerme primero después de cenar?", ph: "We all know" },
+    { id: "sweater", t: "chips", en: "Would I wear an ugly Christmas sweater?", es: "¿Usaría un suéter navideño feo?",
+      opts: ["Yes / Sí", "Absolutely / Por supuesto", "Only if bribed / Solo con soborno", "Never / Jamás"] }
+  ]},
+  { id: "draw", en: "The draw", es: "El sorteo", fields: [
+    { id: "nomatch", t: "text", en: "Don't match me with (spouse, etc.)", es: "No me asignes a (esposo/a, etc.)", ph: "Names" },
+    { id: "attend", t: "chips", en: "I can come to the exchange", es: "Puedo ir al intercambio", opts: ["Yes / Sí", "No", "Maybe / Tal vez"] }
+  ]}
+];
+const RULES = [
+  ["Don't tell anyone who you got. Not even Mom.", "No le digas a nadie a quién te tocó. Ni a mamá."],
+  ["Regift only if whoever gave it to you isn't in the room.", "Regala lo que te regalaron solo si quien te lo dio no está presente."],
+  ["The price limit is a limit, not a suggestion.", "El límite de precio es un límite, no una sugerencia."],
+  ["Tamales are always a good gift.", "Los tamales siempre son un buen regalo."],
+  ["Keep the gift receipt. It's a love language.", "Guarda el recibo. Es un lenguaje de amor."]
+];
+
+const KEY = "secret-santa-2026";
+const values = {};
+try { Object.assign(values, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(values)); } catch (e) {} };
+
+const $ = (id) => document.getElementById(id);
+const short = (s) => s.replace(/\s*\(.*\)/, "");
+const preview = $("preview"), statusEl = $("status");
+
+// ---------- build the form ----------
+const main = $("form");
+SECTIONS.forEach((sec) => {
+  const card = document.createElement("section");
+  card.className = "card";
+  card.setAttribute("aria-labelledby", "h-" + sec.id);
+  const body = document.createElement("div");
+  body.className = "card-body";
+  body.innerHTML = '<h2 id="h-' + sec.id + '">' + sec.en + "<span>" + sec.es + "</span></h2>";
+  let grid = null;
+  sec.fields.forEach((f) => {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const labelHtml = f.t === "chips"
+      ? '<span class="lbl" id="l-' + f.id + '">' + f.en + '<span class="es">' + f.es + "</span></span>"
+      : '<label for="' + f.id + '">' + f.en + '<span class="es">' + f.es + "</span></label>";
+    wrap.innerHTML = labelHtml + '<div class="ctl"></div>';
+    const ctl = wrap.querySelector(".ctl");
+    if (f.t === "chips") {
+      const row = document.createElement("div");
+      row.className = "chips"; row.setAttribute("role", "group"); row.setAttribute("aria-labelledby", "l-" + f.id);
+      f.opts.forEach((o) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "chip"; b.textContent = o;
+        b.setAttribute("aria-pressed", values[f.id] === o ? "true" : "false");
+        b.addEventListener("click", () => {
+          values[f.id] = values[f.id] === o ? "" : o;
+          row.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x.textContent === values[f.id] ? "true" : "false"));
+          save(); update();
+        });
+        row.appendChild(b);
+      });
+      ctl.appendChild(row);
+    } else {
+      const el = document.createElement(f.t === "area" ? "textarea" : "input");
+      el.id = f.id; el.placeholder = f.ph || ""; el.value = values[f.id] || "";
+      if (f.t === "area") el.rows = f.rows || 3; else { el.type = "text"; el.enterKeyHint = "next"; }
+      if (f.ac) el.autocomplete = f.ac; else el.autocomplete = "off";
+      if (f.id !== "name") el.setAttribute("autocapitalize", "sentences");
+      el.addEventListener("input", () => { values[f.id] = el.value; if (f.req) $("err-" + f.id).hidden = true; save(); update(); });
+      ctl.appendChild(el);
+    }
+    if (f.req) {
+      const e = document.createElement("p");
+      e.className = "err"; e.id = "err-" + f.id; e.hidden = true;
+      e.textContent = "Add your name so we know whose list this is. / Pon tu nombre.";
+      wrap.appendChild(e);
+    }
+    if (f.grid) {
+      if (!grid) { grid = document.createElement("div"); grid.className = "grid2"; body.appendChild(grid); }
+      grid.appendChild(wrap);
+    } else { grid = null; body.appendChild(wrap); }
+  });
+  card.appendChild(body);
+  main.appendChild(card);
+});
+
+// house rules card
+const rulesCard = document.createElement("section");
+rulesCard.className = "card"; rulesCard.setAttribute("aria-labelledby", "h-rules");
+rulesCard.innerHTML = '<div class="card-body"><h2 id="h-rules">House rules<span>Reglas de la casa</span></h2><ol class="rules">' +
+  RULES.map((r) => "<li>" + r[0] + "<small>" + r[1] + "</small></li>").join("") + "</ol></div>";
+main.appendChild(rulesCard);
+
+// host banner
+const hostBits = [];
+if (HOST.price) hostBits.push("Price limit / Límite: " + HOST.price);
+if (HOST.deadline) hostBits.push("Reply by / Responde antes del: " + HOST.deadline);
+if (HOST.exchange) hostBits.push("Exchange / Intercambio: " + HOST.exchange);
+if (hostBits.length) { $("host").hidden = false; $("host").innerHTML = hostBits.join("<br>"); }
+
+// ---------- build the message ----------
+function buildMessage() {
+  const name = (values.name || "").trim() || "(your name)";
+  const out = ["🎄 SECRET SANTA 2026 / AMIGO SECRETO: " + name + " 🎄"];
+  SECTIONS.forEach((sec) => {
+    const lines = [];
+    sec.fields.forEach((f) => {
+      if (f.title) return;
+      const v = (values[f.id] || "").trim();
+      if (!v) return;
+      const lab = short(f.en) + " / " + short(f.es);
+      lines.push(f.t === "area" ? lab + ":\n" + v : lab + ": " + v);
+    });
+    if (lines.length) out.push("", sec.en.toUpperCase() + " / " + sec.es.toUpperCase(), ...lines);
+  });
+  return out.join("\n");
+}
+function update() { preview.value = buildMessage(); }
+
+// ---------- picture of the filled form ----------
+function wrapText(ctx, text, maxW) {
+  const out = [];
+  text.split("\n").forEach((par) => {
+    let line = "";
+    par.split(/\s+/).forEach((w) => {
+      const t = line ? line + " " + w : w;
+      if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+    });
+    out.push(line);
+  });
+  return out;
+}
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function renderCard() {
+  const W = 1080, pad = 40, cp = 32, textW = W - pad * 2 - cp * 2;
+  const fam = 'Nunito, system-ui, -apple-system, "Segoe UI", sans-serif';
+  const F = (wt, px) => wt + " " + px + "px " + fam;
+  const c = document.createElement("canvas"); c.width = W;
+  const ctx = c.getContext("2d");
+  const blocks = [];
+  SECTIONS.forEach((sec) => {
+    const items = [];
+    sec.fields.forEach((f) => {
+      if (f.title) return;
+      const v = (values[f.id] || "").trim(); if (!v) return;
+      ctx.font = F("800", 27); const lab = wrapText(ctx, short(f.en) + " / " + short(f.es), textW);
+      ctx.font = F("400", 32); const val = wrapText(ctx, v, textW);
+      items.push({ lab, val });
+    });
+    if (items.length) blocks.push({ title: sec.en + " / " + sec.es, items });
+  });
+  const HEAD = 250;
+  let H = HEAD;
+  blocks.forEach((b) => {
+    H += 20 + 70 + 14;
+    b.items.forEach((it) => { H += it.lab.length * 34 + it.val.length * 42 + 18; });
+    H += 10;
+  });
+  H += 110; c.height = H;
+  ctx.fillStyle = "#123d2e"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(255,255,255,.12)";
+  for (let i = 0; i < 90; i++) { ctx.beginPath(); ctx.arc((i * 137) % W, (i * 241) % H, 2 + (i % 3), 0, 7); ctx.fill(); }
+  ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.font = 'bold 74px "Mountains of Christmas", Georgia, serif';
+  ctx.fillText("Secret Santa 2026", W / 2, 105);
+  ctx.fillStyle = "#f2c14e"; ctx.font = 'bold 52px "Mountains of Christmas", Georgia, serif';
+  ctx.fillText((values.name || "").trim() || "(your name)", W / 2, 175);
+  [["#b3262e"], ["#f2c14e"], ["#4a86d4"]].forEach((cl, i) => {
+    for (let k = 0; k < 7; k++) { ctx.fillStyle = ["#b3262e", "#f2c14e", "#4a86d4"][(k + i) % 3]; if (i === 0) { ctx.beginPath(); ctx.arc(110 + k * 143, 222, 11, 0, 7); ctx.fill(); } }
+  });
+  ctx.textAlign = "left";
+  let y = HEAD;
+  blocks.forEach((b) => {
+    y += 20;
+    let h = 70 + 14; b.items.forEach((it) => { h += it.lab.length * 34 + it.val.length * 42 + 18; }); h += 10;
+    ctx.fillStyle = "#fffaf0"; rrect(ctx, pad, y, W - pad * 2, h, 22); ctx.fill();
+    ctx.fillStyle = "#b3262e"; rrect(ctx, pad, y, W - pad * 2, 10, 5); ctx.fill();
+    ctx.fillStyle = "#123d2e"; ctx.font = 'bold 40px "Mountains of Christmas", Georgia, serif';
+    ctx.fillText(b.title, pad + cp, y + 56);
+    let ty = y + 70 + 14;
+    b.items.forEach((it) => {
+      ctx.fillStyle = "#6f625a"; ctx.font = F("800", 27);
+      it.lab.forEach((l) => { ty += 34; ctx.fillText(l, pad + cp, ty - 6); });
+      ctx.fillStyle = "#2b2320"; ctx.font = F("400", 32);
+      it.val.forEach((l) => { ty += 42; ctx.fillText(l, pad + cp, ty - 8); });
+      ty += 18;
+    });
+    y += h;
+  });
+  ctx.textAlign = "center"; ctx.fillStyle = "#f2c14e"; ctx.font = F("800", 30);
+  ctx.fillText("Loose lips sink sleighs! / ¡Boca cerrada, que Santa escucha!", W / 2, H - 45);
+  return c;
+}
+function needName() {
+  if ((values.name || "").trim()) return false;
+  $("err-name").hidden = false; setStatus("Add your name first. / Pon tu nombre primero.", true);
+  $("name").scrollIntoView({ behavior: "smooth", block: "center" }); $("name").focus();
+  return true;
+}
+$("save").addEventListener("click", async () => {
+  if (needName()) return;
+  setStatus("Making your image... / Haciendo tu imagen...", false);
+  if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+  const blob = await new Promise((res) => renderCard().toBlob(res, "image/png"));
+  const url = URL.createObjectURL(blob);
+  const pic = $("pic"); pic.src = url; pic.hidden = false;
+  const slug = (values.name || "me").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  try { const a = document.createElement("a"); a.href = url; a.download = "secret-santa-" + slug + ".png"; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
+  setStatus("Your image is ready below. Press and hold it, tap Save to Photos, then send it in the group chat. / Mantén presionada la imagen, toca Guardar en Fotos y mándala al chat.", false);
+  pic.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+// ---------- copy ----------
+function setStatus(msg, bad) { statusEl.textContent = msg; statusEl.className = "status" + (bad ? " bad" : ""); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try { preview.focus(); preview.select(); preview.setSelectionRange(0, text.length); return document.execCommand("copy"); } catch (e) {}
+  return false;
+}
+$("copy").addEventListener("click", async () => {
+  if (needName()) return;
+  update();
+  const ok = await copyText(preview.value);
+  if (ok) setStatus("Copied! Now open the family chat and paste. / ¡Copiado! Abre el chat y pega.", false);
+  else {
+    setStatus("Couldn't copy by itself. Tap the box, choose Select All, then Copy. / Toca el cuadro, elige Seleccionar todo y Copiar.", true);
+    preview.focus(); preview.select();
+  }
+  statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+// ---------- start over (two taps, no pop-ups) ----------
+let armed = null;
+$("reset").addEventListener("click", () => {
+  const b = $("reset");
+  if (!armed) {
+    b.textContent = "Tap again to clear everything / Toca otra vez para borrar";
+    armed = setTimeout(() => { armed = null; b.textContent = "Start over"; }, 4000);
+    return;
+  }
+  clearTimeout(armed); armed = null; b.textContent = "Start over";
+  Object.keys(values).forEach((k) => delete values[k]); save();
+  main.querySelectorAll("input, textarea").forEach((el) => { el.value = ""; });
+  main.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+  update(); setStatus("All cleared. / Todo borrado.", false);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+update();
+</script>
+</body>
+</html>
